@@ -169,12 +169,12 @@ public class MonteCarloTree
             x = random.Next(possible.Length);
         }
         int y = random.Next(possible[x].Count);
-        Square[][] newBoard = board;
+        Square[][] newBoard = board.Clone() as Square[][];
         //X & Y below are positions on screen, not index 10/18
-        int oldX = possible[x][y].move[0].x;
-        int oldY = possible[x][y].move[0].y;
-        int newX = possible[x][y].move[1].x;
-        int newY = possible[x][y].move[1].y;
+        int oldX = possible[x][y].move[0].x / Dimensions.SquareSize;
+        int oldY = possible[x][y].move[0].y / Dimensions.SquareSize;
+        int newX = possible[x][y].move[1].x / Dimensions.SquareSize;
+        int newY = possible[x][y].move[1].y / Dimensions.SquareSize;
 
         newBoard[oldX][oldY].state = CellState.None;
         newBoard[newX][newY].state = isRed ? CellState.Red : CellState.White;
@@ -205,7 +205,7 @@ public class MonteCarloTree
             runCount++;
         }
 
-        MonteCarloNode chosen = current.children[current.FindIndex(current.UCTVals.Max())];
+        MonteCarloNode chosen = current.children[current.FindIndex(current.UCTVals.Max())]; //UCTVals has no elements 10/24
         chosen.AssessMove(chosen, board);
 
         return board;
