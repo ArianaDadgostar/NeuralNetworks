@@ -14,7 +14,6 @@ public class MonteCarloNode
     public Square move;
     public bool isTerminal;
     public CellState state;
-    public bool expanded;
 
 
     public int value;
@@ -39,7 +38,6 @@ public class MonteCarloNode
         this.isTerminal = isTerminal;
         this.state = state;
         this.value = value;
-        expanded = false;
         simCount = 0;
         UCTVals = new List<double>();
     }
@@ -135,8 +133,11 @@ public class MonteCarloTree
 
         if(node.isTerminal || runCount >= 30) 
             return status;
+
         
-        if(node.expanded)
+        List<Square> possible = node.PossibleMoves(node, board);
+        
+        if(node.UCTVals is not null) //NOTE UCTVALS SHOULD BE AUTO GENERATED W INFINITY 11/6
         {
             node.CalculateUCTVals();
             double wantedVal = node.UCTVals.Max();
@@ -145,10 +146,21 @@ public class MonteCarloTree
             node.simCount++;
             return value;
         }
-        List<Square> possible = node.PossibleMoves(node, board);
-        Random random = new Random();
+        else if(node is not null)
+        {
+            node.children = new List<MonteCarloNode>();
+            node.UCTVals = new List<double>();
 
+            for(int i = 0; i < possible.Count; i++)
+            {
+                node.children.Add(new MonteCarloNode(possible[i].x, possible[i].y, false, possible[i].state, 0));
+                node.UCTVals.Add(double.PositiveInfinity);
+            }
+        }
+
+        Random random = new();
         int index = random.Next(possible.Count);
+
         Square[][] newBoard = board.Clone() as Square[][];
         //X & Y below are positions on screen, not index 10/18
         int newX = possible[index].x / Dimensions.SquareSize;
@@ -176,7 +188,7 @@ public class MonteCarloTree
         if(current == null) return board;
         
         int runCount = 0;
-        while(!current.expanded && runCount < 100)
+        while(runCount < 100)
         {
             SimulateAndBackProp(current, board, true, 0);
             runCount++;
