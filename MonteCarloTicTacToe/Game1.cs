@@ -43,7 +43,7 @@ public class TicTacToe : Game
     {
         for(int i = 0; i < 30; i++)
         {
-            tree.SimulateAndBackProp(tree.head, board, true, 0);
+            tree.SelectNode(tree.head, board, isCross);
         }
         ;
     }

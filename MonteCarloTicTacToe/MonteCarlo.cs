@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using System.Net.NetworkInformation;
 using System.Reflection.Emit;
 using System.Runtime.Serialization;
 using System.Xml;
@@ -71,6 +72,9 @@ public class MonteCarloNode
     {
         for(int i = 0; i < children.Count; i++)
         {
+            UCTVals[i] = double.PositiveInfinity;
+            if(children[i].simCount == 0) continue;
+            
             UCTVals[i] = children[i].value/children[i].simCount;
             UCTVals[i] += C * Math.Pow(Math.Log(simCount) / children[i].simCount, 0.5);
         }
@@ -95,9 +99,10 @@ public class MonteCarloNode
 
         foreach(int[] set in Lines)
         {
-            a = board[set[0]/3][set[0] - set[0]/3 *3].state;
-            b = board[set[1]/3][set[1] - set[1]/3 *3].state;
-            c = board[set[2]/3][set[2] - set[2]/3 *3].state;
+            Func<int, CellState> findState = index => board[set[index]/3][set[index] - set[index]/3 *3].state;
+            a = findState(0);
+            b = findState(1);
+            c = findState(2);
 
             if(a == b && b == c && a != CellState.None) break;
 
@@ -126,50 +131,83 @@ public class MonteCarloTree
         current = head;
     }
 
+    public int ExpandNode(MonteCarloNode node, Square[][] board, bool isCross)
+    {
+        node.children = new List<MonteCarloNode>();
+        node.UCTVals = new List<double>();
+
+        List<Square> possible = node.PossibleMoves(node, board);
+
+        for(int i = 0; i < possible.Count; i++)
+        {
+            node.children.Add(new MonteCarloNode(possible[i].x, possible[i].y, false, possible[i].state, 0));
+            node.UCTVals.Add(double.PositiveInfinity);
+        }
+
+        node = node.children[node.FindIndex(node.UCTVals.Max())];
+        board[node.move.x][node.move.y].state = isCross ? CellState.Cross : CellState.Circle;
+
+        return SimulateAndBackProp(node, board, isCross, 0);
+    }
+
+    public int SelectNode(MonteCarloNode node, Square[][] board, bool isCross)
+    {
+        int status = node.TerminalStateStatus(node, board);
+        node.isTerminal = status != -2;
+
+        if(node.isTerminal) return status;
+
+        int value;
+        if(node.UCTVals is not null && node.UCTVals.Count > 0)
+        {
+            node.CalculateUCTVals();
+            node = node.children[node.FindIndex(node.UCTVals.Max())];
+            node.simCount++;
+
+            int newX = node.move.x / Dimensions.SquareSize;
+            int newY = node.move.y / Dimensions.SquareSize;
+
+            board[newX][newY].state = isCross ? CellState.Cross : CellState.Circle;
+
+            value = SelectNode(node, board, !isCross);
+            node.value += value;
+
+            return value;
+        }
+
+        node.value += ExpandNode(node, board, !isCross);
+        board[node.move.x][node.move.y].state = CellState.None;
+
+        return node.value;
+    }
+
     public int SimulateAndBackProp(MonteCarloNode node, Square[][] board, bool isCross, int runCount)
     {
         int status = node.TerminalStateStatus(node, board);
         node.isTerminal = status != -2;
 
-        if(node.isTerminal || runCount >= 30) 
-            return status;
+        if(node.isTerminal || runCount >= 30) return status;
 
-        
         List<Square> possible = node.PossibleMoves(node, board);
-        
-        if(node.UCTVals is not null) //NOTE UCTVALS SHOULD BE AUTO GENERATED W INFINITY 11/6
-        {
-            node.CalculateUCTVals();
-            double wantedVal = node.UCTVals.Max();
-            int value = SimulateAndBackProp(node.children[node.FindIndex(wantedVal)], board, !isCross, runCount + 1);
-            node.value += value;
-            node.simCount++;
-            return value;
-        }
-        else if(node is not null)
-        {
-            node.children = new List<MonteCarloNode>();
-            node.UCTVals = new List<double>();
-
-            for(int i = 0; i < possible.Count; i++)
-            {
-                node.children.Add(new MonteCarloNode(possible[i].x, possible[i].y, false, possible[i].state, 0));
-                node.UCTVals.Add(double.PositiveInfinity);
-            }
-        }
 
         Random random = new();
         int index = random.Next(possible.Count);
 
-        Square[][] newBoard = board.Clone() as Square[][];
         //X & Y below are positions on screen, not index 10/18
         int newX = possible[index].x / Dimensions.SquareSize;
         int newY = possible[index].y / Dimensions.SquareSize;
 
-        newBoard[newX][newY].state = isCross ? CellState.Cross : CellState.Circle;
-        MonteCarloNode nextMove = new MonteCarloNode(newX, newY, false, newBoard[newX][newY].state, 0);
+        board[newX][newY].state = isCross ? CellState.Cross : CellState.Circle;
+        MonteCarloNode nextMove = new MonteCarloNode(newX, newY, false, board[newX][newY].state, 0);
 
-        return SimulateAndBackProp(nextMove, newBoard, !isCross, runCount + 1);
+        int value = SimulateAndBackProp(nextMove, board, !isCross, runCount + 1);
+        board[newX][newY].state = CellState.None;
+
+        if(node.UCTVals is null) return value;
+        
+        node.value += value;
+
+        return value;
     }
     
     public Square[][] DefineNextMove(Square[][] board, Square newMove)
@@ -188,9 +226,9 @@ public class MonteCarloTree
         if(current == null) return board;
         
         int runCount = 0;
-        while(runCount < 100)
+        while(runCount < 5)
         {
-            SimulateAndBackProp(current, board, true, 0);
+            SelectNode(current, board, isMaximizer);
             runCount++;
         }
 
