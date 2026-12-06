@@ -60,9 +60,11 @@ public class TicTacToe : Game
 
         DefineTextures();
         DefineBoard();
-        tree = new(CellState.Cross);
+        tree = new(CellState.Cross); // BECAUSE CHILDREN ARE CROSS & FIRST MOVE
 
-        InitialIterations();
+        InitialIterations(); // SOMEHOW PRESETS SQUARE VALUES?
+
+        board = SetBoard(board);
 
         base.Initialize();
     }
@@ -92,6 +94,7 @@ public class TicTacToe : Game
             {
                 board[i][j] = new Square(i * Dimensions.SquareSize, 
                                          j * Dimensions.SquareSize,
+                                         i, j,
                                          Dimensions.SquareSize);
             }
         }
@@ -106,7 +109,7 @@ public class TicTacToe : Game
         // TODO: use this.Content to load your game content here
     }
 
-    public Square SquareSelected()
+    public Square SquareSelected(CellState state)
     {
         MouseState mouseState = Mouse.GetState();
         if(mouseState.LeftButton != ButtonState.Pressed) return null;
@@ -116,12 +119,26 @@ public class TicTacToe : Game
             foreach(Square cell in row)
             {
                 if(!cell.IsWithinBounds(mouseState.Position.X, mouseState.Position.Y)) continue;
+                if(cell == null || cell.state != CellState.None) return null;
+
+                cell.state = state;
 
                 return cell;
             }
         }
 
         return null;
+    }
+
+    public Square[][] SetBoard(Square[][] board)
+    {
+        board = tree.DefineNextMoveTesting(board, board[0][0]);
+        board = tree.DefineNextMoveTesting(board, board[0][1]);
+        board = tree.DefineNextMoveTesting(board, board[1][0]);
+        board = tree.DefineNextMoveTesting(board, board[1][1]);
+        board = tree.DefineNextMoveTesting(board, board[1][2]);
+        board = tree.DefineNextMoveTesting(board, board[0][2]);
+        return board;
     }
 
     protected override void Update(GameTime gameTime)
@@ -133,10 +150,10 @@ public class TicTacToe : Game
 
         if(Mouse.GetState().LeftButton != ButtonState.Pressed || isCross) return; // CHANGE TO ALLOW USER TO PLAY AS CROSS OR CIRCLE 
 
-        Square chosen = SquareSelected();
-        if(chosen == null || chosen.state != CellState.None) return;
+        CellState state = isCross ? CellState.Cross : CellState.Circle;
+        Square chosen = SquareSelected(state);
+        if(chosen == null) return;
 
-        chosen.state = isCross ? CellState.Cross : CellState.Circle;
         isCross = !isCross;
 
         board = tree.DefineNextMove(board, chosen);
@@ -173,8 +190,8 @@ public class TicTacToe : Game
                 shape = (cell.state == CellState.Cross) ? cross : circle;
                 color = (cell.state == CellState.Cross) ? Color.Red : Color.Green;
 
-                spriteBatch.Draw(shape, new Rectangle(cell.x / 2, 
-                                                      cell.y / 2, 10, 10), color);
+                spriteBatch.Draw(shape, new Rectangle(cell.pos.x + Dimensions.SquareSize / 2, 
+                                                      cell.pos.y + Dimensions.SquareSize / 2, 10, 10), color);
             }
         }
     }
