@@ -133,7 +133,7 @@ public class MonteCarloTree
     {
         head = new MonteCarloNode(-1, -1, false, initial, 0);
         current = head;
-        isMaximizer = initial != CellState.Cross; //BECAUSE HEAD IS CROSS SO FIRST MOVE IS CIRCLE
+        isMaximizer = initial != CellState.Cross;
     }
 
     public int SelectNode(MonteCarloNode node, Square[][] board, bool isCross)
@@ -152,14 +152,10 @@ public class MonteCarloTree
 
             (int newX, int newY) = (node.move.a, node.move.b);
 
-            board[newX][newY].state = isCross ? CellState.Cross : CellState.Circle; // WAS FALSE
+            board[newX][newY].state = isCross ? CellState.Cross : CellState.Circle;
 
             value = SelectNode(node, board, !isCross);
 
-            if(newX == 1 && newY == 0)
-            {
-                ;
-            }
             board[newX][newY].state = CellState.None;
             node.value += value;
 
@@ -196,7 +192,12 @@ public class MonteCarloTree
 
         for(int i = 0; i < possible.Count; i++)
         {
-            CellState state = isCross ? CellState.Cross : CellState.Circle;
+            CellState state = !isCross ? CellState.Cross : CellState.Circle;
+            if(node == head) 
+            {
+                state = isCross ? CellState.Cross : CellState.Circle;
+            }
+
             node.children.Add(new MonteCarloNode(possible[i].pos.x, possible[i].pos.y, false, state, 0));
             node.UCTVals.Add(isCross ? double.PositiveInfinity : double.NegativeInfinity);
         }
@@ -225,7 +226,7 @@ public class MonteCarloTree
         int newX = possible[index].a;
         int newY = possible[index].b;
 
-        board[newX][newY].state = isCross ? CellState.Cross : CellState.Circle;
+        board[newX][newY].state = !isCross ? CellState.Cross : CellState.Circle; //hereeeeeeeeeeee
         MonteCarloNode nextMove = new MonteCarloNode(newX, newY, false, board[newX][newY].state, 0);
 
         int value = SimulateAndBackProp(nextMove, board, !isCross, runCount + 1);
@@ -238,25 +239,30 @@ public class MonteCarloTree
         return value;
     }
     
-    public Square[][] DefineNextMoveTesting(Square[][] board, Square newMove)
+    public void DefineChildren(Square[][] board, bool isCross)
+    {
+        for(int i = 0; i < board.Length; i++)
+            {
+                for(int j = 0; j < board[i].Length; j++)
+                {
+                    if(board[i][j].state != CellState.None) continue;
+
+                    CellState state = isCross ? CellState.Cross : CellState.Circle;
+                    current.children.Add(new MonteCarloNode(i * Dimensions.SquareSize, 
+                                                            j * Dimensions.SquareSize, 
+                                                            false, state, 0));
+                }
+            }
+    }
+    
+    public Square[][] DefineNextMoveTesting(Square[][] board, Square newMove, bool isCross)
     {
         if(current == null) return board;
         current.children ??= new List<MonteCarloNode>();
 
         if(current.children.Count == 0)
         {
-            for(int i = 0; i < board.Length; i++)
-            {
-                for(int j = 0; j < board[i].Length; j++)
-                {
-                    if(board[i][j].state != CellState.None) continue;
-
-                    CellState state = isMaximizer ? CellState.Cross : CellState.Circle;
-                    current.children.Add(new MonteCarloNode(i * Dimensions.SquareSize, 
-                                                            j * Dimensions.SquareSize, 
-                                                            false, state, 0));
-                }
-            }
+            DefineChildren(board, isCross);
         }
 
         foreach(MonteCarloNode child in current.children)
@@ -267,9 +273,7 @@ public class MonteCarloTree
             break;
         }
 
-        board[current.move.a][current.move.b].state = isMaximizer ? CellState.Cross : CellState.Circle;
-
-        isMaximizer = !isMaximizer;
+        board[current.move.a][current.move.b].state = isCross ? CellState.Cross : CellState.Circle;
 
         return board;
     }
@@ -278,33 +282,33 @@ public class MonteCarloTree
     {
         if(current == null) return board;
         current.children ??= new List<MonteCarloNode>();
+
+        if(current.children.Count == 0)
+        {
+            DefineChildren(board, !isMaximizer);
+        }
+
         MonteCarloNode previousNode = current;
 
         foreach(MonteCarloNode child in current.children)
         {
             if(newMove.pos != child.move.pos) continue;
-
+            
+            board[child.move.a][child.move.b].state = isMaximizer ? CellState.Circle : CellState.Cross; // oppsite bc player move
             current = child;
             break;
         }
 
-        if(current == previousNode) return board;
+        if(current == previousNode || current.isTerminal) return board;
         
-        Square[][] boardCopy = new Square[board.Length][];
-        for(int i = 0; i < board.Length; i++)
-        {
-            boardCopy[i] = new Square[board[i].Length];
-            for(int j = 0; j < board[i].Length; j++)
-            {
-                boardCopy[i][j] = new Square(board[i][j].pos.x, board[i][j].pos.y, board[i][j].a, board[i][j].b, board[i][j].side);
-            }
-        }
+        Square[][] boardCopy = DefineNewBoard(board);
         int runCount = 0;
         while(runCount < 5)
         {
-            SelectNode(current, boardCopy, isMaximizer);
-            runCount++;
+            SelectNode(current, boardCopy, isMaximizer); // makes nodes based on "possible moves"
+            runCount++; // bc don't set move in board beforehand causes problems 12/12
         }
+        if(current.isTerminal) return board;
 
         double idealValue = isMaximizer ? current.UCTVals.Max() : current.UCTVals.Min();
         MonteCarloNode chosen = current.children[current.FindIndex(idealValue)];

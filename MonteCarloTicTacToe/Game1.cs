@@ -60,7 +60,7 @@ public class TicTacToe : Game
 
         DefineTextures();
         DefineBoard();
-        tree = new(CellState.Cross); // BECAUSE CHILDREN ARE CROSS & FIRST MOVE
+        tree = new(CellState.Circle); // BECAUSE CHILDREN ARE CROSS & FIRST MOVE
 
         InitialIterations(); // SOMEHOW PRESETS SQUARE VALUES?
 
@@ -121,7 +121,7 @@ public class TicTacToe : Game
                 if(!cell.IsWithinBounds(mouseState.Position.X, mouseState.Position.Y)) continue;
                 if(cell == null || cell.state != CellState.None) return null;
 
-                cell.state = state;
+                //cell.state = state;
 
                 return cell;
             }
@@ -132,12 +132,12 @@ public class TicTacToe : Game
 
     public Square[][] SetBoard(Square[][] board)
     {
-        board = tree.DefineNextMoveTesting(board, board[0][0]);
-        board = tree.DefineNextMoveTesting(board, board[0][1]);
-        board = tree.DefineNextMoveTesting(board, board[1][0]);
-        board = tree.DefineNextMoveTesting(board, board[1][1]);
-        board = tree.DefineNextMoveTesting(board, board[1][2]);
-        board = tree.DefineNextMoveTesting(board, board[0][2]);
+        board = tree.DefineNextMoveTesting(board, board[0][0], false);
+        board = tree.DefineNextMoveTesting(board, board[0][1], true);
+        board = tree.DefineNextMoveTesting(board, board[1][0], false);
+        board = tree.DefineNextMoveTesting(board, board[1][1], true);
+        board = tree.DefineNextMoveTesting(board, board[1][2], false);
+        board = tree.DefineNextMoveTesting(board, board[0][2], true);
         return board;
     }
 
@@ -147,6 +147,8 @@ public class TicTacToe : Game
             Exit();
 
         // TODO: Add your update logic here
+
+        if(tree.current.isTerminal) return;
 
         if(Mouse.GetState().LeftButton != ButtonState.Pressed || isCross) return; // CHANGE TO ALLOW USER TO PLAY AS CROSS OR CIRCLE 
 
