@@ -43,7 +43,7 @@ public class TicTacToe : Game
     {
         for(int i = 0; i < 30; i++)
         {
-            tree.SelectNode(tree.head, board, isCross);
+            tree.SelectNode(tree.head, board, tree.head.state == CellState.Cross);
         }
         ;
     }
@@ -60,11 +60,11 @@ public class TicTacToe : Game
 
         DefineTextures();
         DefineBoard();
-        tree = new(CellState.Circle); // BECAUSE CHILDREN ARE CROSS & FIRST MOVE
+        tree = new(CellState.Cross); // BECAUSE CHILDREN ARE CIRCLE & FIRST MOVE
 
         InitialIterations(); // SOMEHOW PRESETS SQUARE VALUES?
 
-        board = SetBoard(board);
+        //board = SetBoard(board);
 
         base.Initialize();
     }

@@ -133,7 +133,7 @@ public class MonteCarloTree
     {
         head = new MonteCarloNode(-1, -1, false, initial, 0);
         current = head;
-        isMaximizer = initial != CellState.Cross;
+        isMaximizer = initial == CellState.Cross;
     }
 
     public int SelectNode(MonteCarloNode node, Square[][] board, bool isCross)
@@ -152,7 +152,7 @@ public class MonteCarloTree
 
             (int newX, int newY) = (node.move.a, node.move.b);
 
-            board[newX][newY].state = isCross ? CellState.Cross : CellState.Circle;
+            board[newX][newY].state = !isCross ? CellState.Cross : CellState.Circle;
 
             value = SelectNode(node, board, !isCross);
 
@@ -193,10 +193,10 @@ public class MonteCarloTree
         for(int i = 0; i < possible.Count; i++)
         {
             CellState state = !isCross ? CellState.Cross : CellState.Circle;
-            if(node == head) 
-            {
-                state = isCross ? CellState.Cross : CellState.Circle;
-            }
+            // if(node == head) 
+            // {
+            //     state = isCross ? CellState.Cross : CellState.Circle;
+            // }
 
             node.children.Add(new MonteCarloNode(possible[i].pos.x, possible[i].pos.y, false, state, 0));
             node.UCTVals.Add(isCross ? double.PositiveInfinity : double.NegativeInfinity);
@@ -204,7 +204,7 @@ public class MonteCarloTree
         double targetVal = isCross ? node.UCTVals.Max() : node.UCTVals.Min();
         node = node.children[node.FindIndex(targetVal)];
         var newBoard = DefineNewBoard(board);
-        newBoard[node.move.a][node.move.b].state = isCross ? CellState.Cross : CellState.Circle;
+        newBoard[node.move.a][node.move.b].state = !isCross ? CellState.Cross : CellState.Circle;
 
         int value = SimulateAndBackProp(node, newBoard, !isCross, 0);
 
@@ -305,7 +305,7 @@ public class MonteCarloTree
         int runCount = 0;
         while(runCount < 5)
         {
-            SelectNode(current, boardCopy, isMaximizer); // makes nodes based on "possible moves"
+            SelectNode(current, boardCopy, !isMaximizer); // makes nodes based on "possible moves"
             runCount++; // bc don't set move in board beforehand causes problems 12/12
         }
         if(current.isTerminal) return board;
