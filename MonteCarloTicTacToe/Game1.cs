@@ -134,12 +134,12 @@ public class TicTacToe : Game
 
     public Square[][] SetBoard(Square[][] board)
     {
-        board = tree.DefineNextMoveTesting(board, board[0][0], false);
-        board = tree.DefineNextMoveTesting(board, board[0][2], true);
-        board = tree.DefineNextMoveTesting(board, board[1][0], false);
+        //board = tree.DefineNextMoveTesting(board, board[1][0], false);
+        //board = tree.DefineNextMoveTesting(board, board[2][0], true);
+        board = tree.DefineNextMoveTesting(board, board[0][1], false);
         board = tree.DefineNextMoveTesting(board, board[1][2], true);
         board = tree.DefineNextMoveTesting(board, board[1][1], false);
-        board = tree.DefineNextMoveTesting(board, board[0][1], true);
+        board = tree.DefineNextMoveTesting(board, board[2][2], true);
         return board;
     }
 

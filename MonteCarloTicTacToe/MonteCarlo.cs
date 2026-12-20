@@ -168,13 +168,13 @@ public class MonteCarloTree
             value = SelectNode(newNode, board, !isCross);
 
             board[newX][newY].state = CellState.None;
-            node.value = newNode.value += value;
+            node.value += value;
+            newNode.value += value;
 
             return value;
         }
 
         int result = ExpandNode(node, board, isCross);
-        node.value += result;
         //board[node.move.a][node.move.b].state = CellState.None;
 
         return result;
@@ -209,10 +209,6 @@ public class MonteCarloTree
         for(int i = 0; i < possible.Count; i++)
         {
             CellState state = !isCross ? CellState.Cross : CellState.Circle;
-            // if(node == head) 
-            // {
-            //     state = isCross ? CellState.Cross : CellState.Circle;
-            // }
 
             node.children.Add(new MonteCarloNode(possible[i].pos.x, possible[i].pos.y, false, state, 0));
             node.UCTVals.Add(isCross ? double.NegativeInfinity : double.PositiveInfinity);
@@ -223,10 +219,9 @@ public class MonteCarloTree
         newBoard[node.move.a][node.move.b].state = !isCross ? CellState.Cross : CellState.Circle;
 
         int result = SimulateAndBackProp(node, newBoard, !isCross, 0);
-        node.value += result;
         node.simCount++;
 
-        return node.value;
+        return result;
     }
 
     public int SimulateAndBackProp(MonteCarloNode node, Square[][] board, bool isCross, int runCount)
@@ -321,7 +316,7 @@ public class MonteCarloTree
         
         Square[][] boardCopy = DefineNewBoard(board);
         int runCount = 0;
-        while(current.UCTVals.Count == 0 || current.UCTVals.Max() == double.PositiveInfinity || runCount < 15)
+        while(current.UCTVals.Count == 0 || current.UCTVals.Max() == double.PositiveInfinity || runCount < 2000)
         {
             int result = SelectNode(current, boardCopy, !isMaximizer); // makes nodes based on "possible moves"
             runCount++; // bc don't set move in board beforehand causes problems 12/12
