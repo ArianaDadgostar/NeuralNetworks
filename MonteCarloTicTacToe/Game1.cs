@@ -1,4 +1,5 @@
 ﻿using System.Data;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -41,11 +42,12 @@ public class TicTacToe : Game
 
     public void InitialIterations()
     {
-        for(int i = 0; i < 30; i++)
+        int iterations = 0;
+        while(tree.head.UCTVals.Count == 0 || tree.head.UCTVals.Min() == double.NegativeInfinity || iterations < 100)
         {
             tree.SelectNode(tree.head, board, tree.head.state == CellState.Cross);
+            iterations++;
         }
-        ;
     }
 
     protected override void Initialize()
@@ -133,11 +135,11 @@ public class TicTacToe : Game
     public Square[][] SetBoard(Square[][] board)
     {
         board = tree.DefineNextMoveTesting(board, board[0][0], false);
-        board = tree.DefineNextMoveTesting(board, board[0][1], true);
-        board = tree.DefineNextMoveTesting(board, board[1][0], false);
-        board = tree.DefineNextMoveTesting(board, board[1][1], true);
-        board = tree.DefineNextMoveTesting(board, board[1][2], false);
         board = tree.DefineNextMoveTesting(board, board[0][2], true);
+        board = tree.DefineNextMoveTesting(board, board[1][0], false);
+        board = tree.DefineNextMoveTesting(board, board[1][2], true);
+        board = tree.DefineNextMoveTesting(board, board[1][1], false);
+        board = tree.DefineNextMoveTesting(board, board[0][1], true);
         return board;
     }
 

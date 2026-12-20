@@ -24,12 +24,12 @@ public class Square
     public int side;
     public CellState state;
 
-    public Square(int x, int y, int a, int b, int side)
+    public Square(int x, int y, int a, int b, int side, CellState state = CellState.None)
     {
         pos = new Position(x, y);
         (this.a, this.b) = (a, b);
         this.side = side;
-        state = CellState.None;
+        this.state = state;
     }
 
     public bool IsWithinBounds(int userX, int userY)
